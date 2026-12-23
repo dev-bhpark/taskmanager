@@ -1,6 +1,8 @@
 package com.personal.taskmanager.service;
 
-import com.personal.taskmanager.repository.TaskRepository;
+// Using SQL repository
+import com.personal.taskmanager.repository.JdbcTaskRepository;
+
 import com.personal.taskmanager.model.Task;
 import org.springframework.stereotype.Service;
 
@@ -10,18 +12,17 @@ import java.util.concurrent.atomic.AtomicInteger; // Used to resolve race condit
 @Service // identifies a service component
 public class TaskService{
 	// Data's
-	private final TaskRepository repository;
-	private final AtomicInteger nextId = new AtomicInteger(1);
-	
-	public TaskService(TaskRepository repository){
+	// Replacing existing TaskRepository dependency with JdbcTaskRepository
+	private final JdbcTaskRepository repository;
+
+	// 3. Modify constructor injection accordinly
+	public TaskService(JdbcTaskRepository repository){
 		this.repository = repository;
 	}
 
-	/*
-	 * Generate an ID, create and save a task
-	 * */
+	// 5. Modify createTask() to use our new save(String title, Stirng description)method
 	public Task createTask(String title, String description){
-		return this.repository.save(new Task(nextId.getAndIncrement(), title, description));
+		return repository.save(title, description);
 	}
 
 	/*

@@ -47,6 +47,12 @@
 			<artifactId>spring-boot-starter-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+
+		<dependency>
+			<groupId>org.postgresql</groupId> <!--groupId: identifies the organization or artifact group -->
+			<artifactId>postgresql</artifactId> <!--artifactId: identifies the library-->
+			<scope>runtime</scope> <!--scope: determines when the dependency is available -->
+		</dependency>
 	</dependencies>
 
 	<!--Build configuration and plugins-->
