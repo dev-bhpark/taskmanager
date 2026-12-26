@@ -3,273 +3,144 @@ package com.personal.taskmanager.repository;
 import com.personal.taskmanager.model.Task;
 
 import org.springframework.stereotype.Repository;
-import org.springframework.beans.factory.annotation.Value;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
+// Importing class for JdbcTemplate
+import org.springframework.jdbc.core.JdbcTemplate;
+
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
 import java.util.List;
-import java.util.ArrayList;
+
+// Importing this for Optaion
+import java.util.Optional;
 
 @Repository
 public class JdbcTaskRepository {
 
-	private final String url;
-	private final String username;
-	private final String password;
+	// Declaring a jdbcTemplate where it controlls
+	// Connections, exception, and resource cleanup automatically
+	private final JdbcTemplate jdbcTemplate;
 
-	// @Value: allows Spring to inject configuration values into managed objects
-	/*
-	 * When Spring Boot starts, it performs the following operations
-	 * 1. Load 'application.properties'
-	 * 2. Registers configuration values in the Spring Environment
-	 * 3. Discovers JdbcTaskRepository through @Repository
-	 * 4. Resolves each @Value placeholder
-	 * 5. Calls the constructor with the resolved values
-	 */
-	public JdbcTaskRepository(
-			@Value("${app.database.url}") String url,
-			@Value("${app.database.username}") String username,
-			@Value("${app.database.password}") String password) {
-		this.url = url;
-		this.username = username;
-		this.password = password;
-
+	public JdbcTaskRepository(JdbcTemplate jdbcTemplate){
+		this.jdbcTemplate = jdbcTemplate;
 	}
 
-	private Connection getConnection() throws SQLException{
-		return DriverManager.getConnection(
-			url, username, password
-		);
-	}
+	public Optional<Task> findById(int id){
 
-	public Task findById(int id) {
-		// 1. Declare a parameterized SQL query
-		String sql = """ 
-			SELECT * FROM tasks
+		// Declaring SQL
+		String sql = """
+			SELECT id, title, description, completed
+			FROM tasks
 			WHERE id = ?
 			""";
-		// 2. Establish connection using getConnection()
-		try(
-			Connection connection = getConnection();
-			// Create a PreparedStatement
-			PreparedStatement statement = connection.prepareStatement(sql);
-		){
-			// 3. Bind the ID parameter
-			statement.setInt(1, id);	
+	
+		// Executing jdbcTemplate.query();
+		List<Task> tasks = jdbcTemplate.query(sql, this::mapRow, id);
 
-			// 4. Execute the query
-			try(ResultSet result = statement.executeQuery()){
-				// 5. Check whether a row exists
-				if(result.next()){
-					// 6. Return mapRow(result) if found
-					return mapRow(result);
-				}
-				// 7. Return null if missing 
-				return null;
-			}
-
-			// 8. Handle SQLException
-		}catch(SQLException e){
-			/*
-			 	Here we throw an exception. It is because in TaskController.java if 
-			 	the task is received as null, then it will give an 404 Error. Thus,
-			 	if we return null here then the user will believe that the task doesn't
-				exists, but actually it is a connection error.
-			*/
-			throw new IllegalStateException(
-				"Failed to retrieve task with ID " + id ,e
-			);
-		}
+		// If the list is empty, return an empty Optional
+		// Otherwise wrap the first task inside an Optional and return it
+		return tasks.isEmpty() ? Optional.empty() : Optional.of(tasks.getFirst());
 	}
 
-	public List<Task> findAll(){
-		// 1. Retrieve all four task attributes from PostgreSQL
-		// 2. Sort tasks by ID in ascending order
+	public List<Task> findAll() {
+
+		// Declaring SQL to retrieve all four attributes
+		// Sorting it by ID in ascending order
 		String sql = """
-			SELECT *
-			FROM tasks
-			ORDER BY id ASC;
-			""";
-		// 3. Create an ArrayList<Task>
-		List<Task> tasks = new ArrayList<>();
+				SELECT id, title, description, completed
+				FROM tasks
+				ORDER BY id ASC;
+				""";
 		
-		// 4. Use try-with-resources
-		try(
-			Connection connection = getConnection();
-			PreparedStatement statement = connection.prepareStatement(sql);
-			ResultSet result = statement.executeQuery();
-		){
-			// 5. Traverse the entire ResultSet
-			while(result.next()){
-				// 6. Reuse mapRow()
-				tasks.add(mapRow(result));
-
-			}
-
-			// 7. Return an empty list if no tasks exist
-			return tasks;
-
-		// 8. Wrap any SQLException in an IllegalStateException
-		}catch(SQLException e){
-			throw new IllegalStateException(
-				"Failed to retrieve tasks in SQL", e
-			);
-
-		}
+		// Use jdbcTemplate.query()
+		// Reuser your existing mapRow() method
+		return jdbcTemplate.query(sql, this::mapRow);
 	}
 
-	public Task save(String title, String description){
-		// 1. Declare a parameterized INSERT statement
-		// 2. Allow PostgreSQL to generate the ID.
-		// 3. Allow PostgreSQL to supply the default completion status.
-		// 4. Use RETURNING to retrieve all four task attributes
+	// Save method is modified to handle multiple save option with one Connection is made
+	public Task save(String title, String description) {
+	
+		// Declare a parameterized INSERT statement
+		// RETURNING to retrieve all four attributes
 		String sql = """
 			INSERT INTO tasks(title, description)
 			VALUES(?, ?)
-			RETURNING *;
-		""";
-		// 5. Establish a connection using getConnection()
-		try(
-			Connection connection = getConnection();
-			PreparedStatement statement = connection.prepareStatement(sql);
-		){
+			RETURNING id, title, description, completed
+			""";
 		
-			// 6. Bind both parameters
-			statement.setString(1, title);
-			statement.setString(2, description);
-			
-			// 7. Execute the appropriate JDBC execution method
-			try(ResultSet result = statement.executeQuery()){
-				if(result.next()){
-					// 8. Reuse mapRow()
-					return mapRow(result);
-				}
-
-				// Without this exception handler the method will silently throw null
-				throw new IllegalStateException(
-					"Task insertion returned no row"
-				);
-			}
-
-
-		// 10. Wrap any SQLEception, preserving its original cause.
-		}catch(SQLException e){
-			// 9. Throw and IllegalStateException if the insertion unexpectedly returns no row
-			throw new IllegalStateException(
-				"Failed to insert tasks in SQL", e
-			);
-		}
+		// Execute jdbcTemplate.queryForObject()
+		// Supply a RowMapper using existing mapRow
+		// Bind title and description through varargs
+		// Return the newly created Task
+		return jdbcTemplate.queryForObject(sql, this::mapRow, title, description);
 	}
-
-	public boolean deleteById(int id){
+	
+	public boolean deleteById(int id) {
 		// Use a parameterized DELETE statement.
 		String sql = """
-			DELETE FROM tasks
-			WHERE id = ?
-			""";
-
-		String errorMessage = "Failed to delete task with ID: " + id;
-		return executeUpdateById(sql, id, errorMessage);	
+				DELETE FROM tasks
+				WHERE id = ?
+				""";
+		
+		return  jdbcTemplate.update(sql, id) > 0 ;
 	}
 
-	public boolean completeById(int id){
+	public boolean completeById(int id) {
 		// Use a parameterized UPDATE statement
 		// Set completed to TRUE.
 		String sql = """
-			UPDATE tasks
-			SET completed = TRUE
-			WHERE id = ?
-			""";
-		String errorMessage = "Failed to update task with ID: " + id;
-		return executeUpdateById(sql, id, errorMessage);
-
-	}
-
-	private boolean executeUpdateById(String sql, int id, String errorMessage){
-		try(
-			Connection connection = getConnection();
-			PreparedStatement statement = connection.prepareStatement(sql);
-		){
-			// Set id to the parameter
-			statement.setInt(1, id);
-			// Return whether the task exists and was updated
-			// Return true even if the task was already completed
-			return statement.executeUpdate() > 0;
-
-		}catch(SQLException e){
-			throw new IllegalStateException(
-				errorMessage, e
-			);
-		}
-	}
-
-	public boolean existsById(int id){
-		String sql = """
-			SELECT EXISTS(
-				SELECT 1
-				FROM tasks
+				UPDATE tasks
+				SET completed = TRUE
 				WHERE id = ?
-			) AS task_exists;
+				""";
 
-			""";
-			try(
-				Connection connection = getConnection();
-				PreparedStatement statement = connection.prepareStatement(sql);
-			){
-
-				statement.setInt(1, id);
-
-				try(ResultSet result = statement.executeQuery()){
-					if(result.next()){
-						// return the statement of the value that was returned
-						return result.getBoolean("task_exists");
-
-					}
-					throw new IllegalStateException(
-						"EXISTS query returned no row"
-					);
-				}
-
-			}catch(SQLException e){
-				throw new IllegalStateException(
-					"Failed to check existence of task with ID " + id, e
-				);
-			}
+		return jdbcTemplate.update(sql, id) > 0;
 	}
 
-	public long count(){
+	public boolean updateTitle(int id, String title){
 		String sql = """
-			SELECT COUNT(*) AS total_tasks
-			FROM tasks
+			UPDATE tasks
+			SET title = ?
+			Where id = ?
 			""";
-		try(
-			Connection connection = getConnection();
-			PreparedStatement statement = connection.prepareStatement(sql);
-			ResultSet result = statement.executeQuery();
-		){
-			if(result.next()){
-				return result.getLong("total_tasks");
-			}
-			
-			throw new IllegalStateException(
-				"COUNT query returned no row"
-			);
 
-		}catch(SQLException e){
-			throw new IllegalStateException(
-				"Failed to count tasks", e
-			);
-		}
+		return jdbcTemplate.update(sql, title,id) > 0;
 
+	}
+
+	public boolean existsById(int id) {
+		String sql = """
+				SELECT EXISTS(
+					SELECT 1
+					FROM tasks
+					WHERE id = ?
+				) AS task_exists;
+
+				""";
+
+		return jdbcTemplate.queryForObject(
+				sql,
+				Boolean.class,
+				id
+		);
+	}
+
+	public long count() {
+		String sql = """
+				SELECT COUNT(*) AS total_tasks
+				FROM tasks
+				""";
+		return jdbcTemplate.queryForObject(
+				sql,
+				Long.class
+
+		);
 	}
 
 	// Implementing Row Mapping so that it will return a value that the
 	// "result" is pointing at.
-	private Task mapRow(ResultSet result) throws SQLException {
+	private Task mapRow(ResultSet result, int rowNum) throws SQLException {
 
 		return new Task(
 				result.getInt("id"),

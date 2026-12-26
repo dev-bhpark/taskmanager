@@ -53,6 +53,12 @@
 			<artifactId>postgresql</artifactId> <!--artifactId: identifies the library-->
 			<scope>runtime</scope> <!--scope: determines when the dependency is available -->
 		</dependency>
+		
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-jdbc</artifactId>
+		</dependency>
+
 	</dependencies>
 
 	<!--Build configuration and plugins-->

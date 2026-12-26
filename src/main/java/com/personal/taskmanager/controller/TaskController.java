@@ -34,20 +34,50 @@ public class TaskController{
 	@GetMapping("/{id}")
 	public ResponseEntity<Task> getTaskById(@PathVariable("id") int id){
 
-		// Handling case where id is negative
+		/*
+		 * Imperative programming
+			// Validate the ID
+			if(id <= 0){
+				return ResponseEntity.badRequest().build();
+			}
+
+			// Retrieve Optional<Task> from TaskService
+			Optional<Task> task = this.service.getTaskById(id);
+
+			// Check whether the Optional is empty
+			if(task.isEmpty()){
+				return ResponseEntity.notFound().build();
+			}
+
+			// Else it will return the value
+			return ResponseEntity.ok(task.get());
+		*/
+
+		/* Functional Programing
+		 	- service.getTaskById(id) => checks whether it has a task
+		 	- .map(task -> ResponseEntity.ok(task)) => convert Optional<Task> into 
+		 		ResponseEntity<Task>. If data exists it will return "RepositoryEntity.ok(task)"
+		 	- .orElse(ResponseEntity.notFound().build()) => if Optional is empty it will
+		 		return 404 Error
+			return service.getTaskById(id)
+				.map(task -> ResponseEntity.ok(task))
+				.orElse(ResponseEntity.notFound().build());
+		*/
+
+		/*
+		 * Method references
+		 *
+		 * return service.getTaskById(id)
+		 * 		.map(ResponseEntity::ok)
+		 * 		.orElse(ResponseEntity.notFound().build());
+		 */
+
+		// Using Sprint's built-in implementation
 		if(id <= 0){
 			return ResponseEntity.badRequest().build();
 		}
 
-		Task t = this.service.getTaskById(id);
-
-		// Handling nonexistent tasks
-		if(t == null){
-			return ResponseEntity.badRequest().build();
-		}
-
-		// Else it will return the value
-		return ResponseEntity.ok(t);
+		return ResponseEntity.of(service.getTaskById(id));
 	}
 
 	@PostMapping // Handles HTTP POST requests
