@@ -10,6 +10,8 @@ import org.springframework.dao.DataAccessException;
 
 import com.personal.taskmanager.service.TaskService;
 import com.personal.taskmanager.repository.JdbcTaskRepository;
+import com.personal.taskmanager.repository.TaskRepository;
+
 
 import java.util.List;
 import java.util.ArrayList;
@@ -77,112 +79,42 @@ public class TaskmanagerApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(TaskmanagerApplication.class, args);
 	}
-/*
-	@Bean
-	CommandLineRunner testTransaction(JdbcTaskRepository repository){
-		return args ->{
-			System.out.println("Before: " + repository.count());
-			try{
-				repository.savePair(
-					"Transaction Test A",
-					"First insertion",
-					"Transaction Test B",
-					"Second insertion"
-				);
-			}catch(IllegalStateException e){
-				System.out.println(e.getMessage());
-			}
-			System.out.println("After: " + repository.count());
-			
-		};
 
-	}
-*/
-
-	/*
-	@Bean
-	public CommandLineRunner testConnectionPool(
-			JdbcTaskRepository repository){
-		return args -> {
-
-			List<Thread> workers = new ArrayList<>();
-		
-			long start = System.nanoTime();
-
-			for(int i = 0; i < 10; i++){
-
-				// Create a Thread using a lambda expression
-				Thread worker = new Thread (() ->{
-					// Retrieve the PostgreSql PID
-					int pid = repository.getBackendPid();
-
-					// Retrieve current Java thread name
-					String name = Thread.currentThread().getName();
-
-					System.out.printf(
-						"Thread: %s | PostgreSQL PID: %d%n",
-						name, pid
-					);
-				});
-
-				// Add the thread to workers
-				workers.add(worker);				
-
-				// Start the thread
-				worker.start();
-				
-			}
-
-			// Use an enhance for loop to join every worker
-			for(Thread work : workers){
-				work.join();
-			}
-
-			long end = System.nanoTime();
-
-			double elapsed = (end - start) / 1_000_000_000.0;
-
-			// Print a completion message
-			System.out.printf(
-				"All workers finished in %.3f seconds%n",
-				elapsed
-			);
-
-		};
-	}
-	*/
-
-	/*@Bean
-	public CommandLineRunner testProxy(
-			TaskService service, JdbcTaskRepository repository
-	){
-		return args ->{
-
-			long before = repository.count();
-
-			System.out.println("Before: " + before);
-
-			try{
-				service.createTaskPair(
-					"Transaction Test Java",
-					"First insertion",
-					"",
-					"Invalid second insertion"
-				);
-			}catch(DataAccessException e){
-				System.out.println(
-					"Exception: " + e.getClass().getSimpleName()
-				);
-			}
-
-			long after = repository.count();
-
-			System.out.println("After: " + after);
+	@Bean 
+	public CommandLineRunner testJpaRepository(TaskRepository repository){
+		return args -> { 
+			System.out.println("==== Repository Experiment ====");
 
 			System.out.println(
-				"Rollback successful: " + (before == after)
+				"Declared type: " +
+				TaskRepository.class.getName()
 			);
+
+			System.out.println(
+				"Runtime type: " +
+				repository.getClass().getName()
+			);
+
+			System.out.println(
+				"Is interface: " +
+				TaskRepository.class.isInterface()
+			);
+
+			System.out.println(
+				"Is AOP proxy: " +
+				AopUtils.isAopProxy(repository)
+			);
+
+			System.out.println(
+				"Target class: " +
+				AopUtils.getTargetClass(repository).getName()
+			);
+
+			System.out.println(
+				"Total tasks: " +
+				repository.count()
+			);
+			System.out.println("=============================");
 		};
 	}
-	*/
 }

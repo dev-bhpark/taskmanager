@@ -1,31 +1,52 @@
 package com.personal.taskmanager.model;
 
-/*
- *  This class defines data structures
- * */
+import jakarta.persistence.*;
+
+@Entity // declares that a Java class represents a persistent entity managed through JPA
+@Table(name = "tasks") // explicitly specifies which database table corresponds to our entity
 public class Task{
-	
-	// Four private instance variables from the table
-	private final int id;
+
+	@Id // Identifies the primary key of the entity
+	// @GeneratedValue: Indicates that the identifier should be generated Automatically
+	// GenerationType.IDENTITY: Specifies that the database generates the identifier through an identity column
+	@GeneratedValue(strategy = GenerationType.IDENTITY) 
+	private Integer id;
+
+	// @Column: configures the mapping between an instance variable and a database column
+	// @Column(name = "title", nullable = false, length = 255) 
+	// name can be omitted when the field and column name are identical
+	@Column(nullable = false, length = 255)
 	private String title;
+
+	@Column(columnDefinition = "TEXT")
 	private String description;
+
+	@Column(nullable = false)
 	private boolean completed;
 
+	// Hibernate's non-argument constructor
+	protected Task(){
 
-	// A constructor accepting all four attributes.
+	}
+
+	// Constructor for creating new tasks
+	public Task(String title, String description){
+		this.title = title;
+		this.description = description;
+		this.completed = false;
+	}
+
+	// Constructor to handle JDBC implementation
 	public Task(int id, String title, String description, boolean completed){
 		this.id = id;
 		this.title = title;
 		this.description = description;
 		this.completed = completed;
 	}
-	// A constructor accepting 'id', 'title', and 'description', defaulting 'completed' to 'false'
-	public Task(int id, String title, String description){
-		this(id, title, description, false);
-	}
+	
 
 	// Getters for all four attributes.
-	public int getId(){
+	public Integer getId(){
 		return this.id;
 	}
 

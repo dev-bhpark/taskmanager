@@ -1,11 +1,12 @@
 package com.personal.taskmanager.service;
 
 // Using SQL repository
-import com.personal.taskmanager.repository.JdbcTaskRepository;
+import com.personal.taskmanager.repository.TaskRepository;
 import com.personal.taskmanager.model.Task;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Sort;
 
 import java.util.List;
 
@@ -15,17 +16,14 @@ import java.util.Optional;
 public class TaskService{
 
 	// Data's
-	// Replacing existing TaskRepository dependency with JdbcTaskRepository
-	private final JdbcTaskRepository repository;
+	private final TaskRepository repository;
 
-	// 3. Modify constructor injection accordinly
-	public TaskService(JdbcTaskRepository repository){
+	public TaskService(TaskRepository repository){
 		this.repository = repository;
 	}
 
-	// 5. Modify createTask() to use our new save(String title, Stirng description)method
 	public Task createTask(String title, String description){
-		return repository.save(title, description);
+		return repository.save(new Task(title, description));
 	}
 
 	@Transactional
@@ -34,8 +32,9 @@ public class TaskService{
 			String description1,
 			String title2,
 			String description2){
-		Task task1 = repository.save(title1, description1);
-		Task task2 = repository.save(title2, description2);
+
+		Task task1 = repository.save(new Task(title1, description1));
+		Task task2 = repository.save(new Task(title2, description2));
 
 		return List.of(task1, task2);
 	}
@@ -51,21 +50,44 @@ public class TaskService{
 	 * Retrieve all tasks
 	 * */
 	public List<Task> getAllTasks(){
-		return this.repository.findAll();
+		return this.repository.findAll(Sort.by("id").ascending());
 	}
 
 	/*
 	 * Delete Task
 	 * */
+	@Transactional
 	public boolean deleteTask(int id){
-		return this.repository.deleteById(id);
+
+		// Retrieve an Optional<Task> 
+		Optional<Task> task = repository.findById(id);
+		
+		if(task.isEmpty()){
+			return false;
+		}
+	
+		// After getting the data, delete from the SQL
+		repository.delete(task.get());
+
+		return true;
 	}
 
 	/*
 	 * Mark an existing task as completed,
 	 * returning false if missing
 	 * */
+	@Transactional
 	public boolean completeTask(int id){
-		return repository.completeById(id);
+
+		// Retrieve an Optional<Task> using findById()
+		Optional<Task> task = repository.findById(id);
+
+		if(task.isEmpty()){
+			return false;
+		}
+
+		task.get().setCompleted(true);
+
+		return true;
 	}
 }
