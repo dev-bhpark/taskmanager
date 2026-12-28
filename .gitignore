@@ -4,6 +4,12 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+# Vim and Neovim temporary files
+*.swp
+*.swo
+*.swn
+*~
+
 ### STS ###
 .apt_generated
 .classpath

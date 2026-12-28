@@ -8,6 +8,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Sort;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
+
 import java.util.List;
 
 import java.util.Optional;
@@ -49,8 +53,54 @@ public class TaskService{
 	/*
 	 * Retrieve all tasks
 	 * */
-	public List<Task> getAllTasks(){
-		return this.repository.findAll(Sort.by("id").ascending());
+// 	public List<Task> getAllTasks(Boolean completed){
+// 
+// 		// If there are no completed in the query it will find all the tasks
+// 		// based on the id
+// 		if(completed == null){
+// 			return this.repository.findAll(Sort.by("id").ascending());
+// 		}
+// 	
+// 		// Else it will find the value with the specific completed value with
+// 		// id being in order of ascending
+// 		return this.repository.findByCompletedOrderByIdAsc(completed);
+// 	}
+
+	public List<Task> getAllTasks(String title, Boolean completed){
+		if(title != null && title.isBlank()){
+			title = null;
+		}
+
+		return this.repository.searchTasks(title, completed);
+		
+	}
+
+	public Page<Task> getAllTasks(
+			String title, 
+			Boolean completed,
+			int page,
+			int size
+	){
+		if(page < 0){
+			throw new IllegalArgumentException(
+				"Page cannot be negative"
+			);
+		}
+
+		if(size < 1 || size > 100){
+			throw new IllegalArgumentException(
+				"Page size must be between 1 and 100"
+			);
+		}
+
+		// If the title is blank make it null
+		if(title != null && title.isBlank()){
+			title = null;
+		}
+
+		Pageable pageable = PageRequest.of(page, size);
+
+		return this.repository.searchTasks(title, completed, pageable);
 	}
 
 	/*

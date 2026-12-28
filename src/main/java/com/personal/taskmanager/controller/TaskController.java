@@ -8,6 +8,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.web.PagedModel;
+
 import java.util.List;
 
 // tells Srping that this class handles HTTP requests and writes its handler methods' return values directly into HTTP response bodies.
@@ -22,55 +25,9 @@ public class TaskController{
 		this.service = service;
 	}
 
-	// Retrieve all tasks
-	@GetMapping
-	public ResponseEntity<List<Task>> getAllTasks(){
-	
-		// Returning status as 200 eventhough the list is returning [].
-		return ResponseEntity.ok(this.service.getAllTasks());
-	}
-
 	// Retrive speciic task
 	@GetMapping("/{id}")
 	public ResponseEntity<Task> getTaskById(@PathVariable("id") int id){
-
-		/*
-		 * Imperative programming
-			// Validate the ID
-			if(id <= 0){
-				return ResponseEntity.badRequest().build();
-			}
-
-			// Retrieve Optional<Task> from TaskService
-			Optional<Task> task = this.service.getTaskById(id);
-
-			// Check whether the Optional is empty
-			if(task.isEmpty()){
-				return ResponseEntity.notFound().build();
-			}
-
-			// Else it will return the value
-			return ResponseEntity.ok(task.get());
-		*/
-
-		/* Functional Programing
-		 	- service.getTaskById(id) => checks whether it has a task
-		 	- .map(task -> ResponseEntity.ok(task)) => convert Optional<Task> into 
-		 		ResponseEntity<Task>. If data exists it will return "RepositoryEntity.ok(task)"
-		 	- .orElse(ResponseEntity.notFound().build()) => if Optional is empty it will
-		 		return 404 Error
-			return service.getTaskById(id)
-				.map(task -> ResponseEntity.ok(task))
-				.orElse(ResponseEntity.notFound().build());
-		*/
-
-		/*
-		 * Method references
-		 *
-		 * return service.getTaskById(id)
-		 * 		.map(ResponseEntity::ok)
-		 * 		.orElse(ResponseEntity.notFound().build());
-		 */
 
 		// Using Sprint's built-in implementation
 		if(id <= 0){
@@ -78,6 +35,54 @@ public class TaskController{
 		}
 
 		return ResponseEntity.of(service.getTaskById(id));
+	}
+
+	// Retrieve all tasks
+// 	@GetMapping
+// 	public ResponseEntity<List<Task>> getAllTasks(
+// 			@RequestParam(name = "completed", required = false)
+// 			Boolean completed
+// 	){
+// 		return ResponseEntity.ok(service.getAllTasks(completed));
+// 	}
+
+	@GetMapping
+	public ResponseEntity<List<Task>> getAllTasks(
+			@RequestParam(name = "title", required = false) 
+			String title,
+			@RequestParam(name = "completed", required = false)
+			Boolean completed
+	){
+
+		return ResponseEntity.ok(service.getAllTasks(title, completed));
+
+	}
+
+	@GetMapping("/paged")
+	public ResponseEntity<PagedModel<Task>> getPagedTasks(
+			@RequestParam(name = "title", required = false)
+			String title,
+			@RequestParam(name = "completed", required = false)
+			Boolean completed,
+			@RequestParam(name = "page", defaultValue = "0")
+			int page,
+			@RequestParam(name = "size", defaultValue = "2")
+			int size
+
+	){
+		try{
+
+			Page<Task> tasks = service.getAllTasks(title, completed, page, size);
+
+			PagedModel<Task> response = new PagedModel<>(tasks);
+
+			return ResponseEntity.ok(response);
+
+		} catch(IllegalArgumentException e){
+
+			return ResponseEntity.badRequest().build();
+
+		}
 	}
 
 	@PostMapping // Handles HTTP POST requests
