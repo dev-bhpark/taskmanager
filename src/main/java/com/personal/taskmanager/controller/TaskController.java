@@ -34,18 +34,10 @@ public class TaskController{
 			return ResponseEntity.badRequest().build();
 		}
 
-		return ResponseEntity.of(service.getTaskById(id));
+		return ResponseEntity.ok(service.getTaskById(id));
 	}
 
 	// Retrieve all tasks
-// 	@GetMapping
-// 	public ResponseEntity<List<Task>> getAllTasks(
-// 			@RequestParam(name = "completed", required = false)
-// 			Boolean completed
-// 	){
-// 		return ResponseEntity.ok(service.getAllTasks(completed));
-// 	}
-
 	@GetMapping
 	public ResponseEntity<List<Task>> getAllTasks(
 			@RequestParam(name = "title", required = false) 
@@ -70,30 +62,20 @@ public class TaskController{
 			int size
 
 	){
-		try{
 
-			Page<Task> tasks = service.getAllTasks(title, completed, page, size);
+		Page<Task> tasks = service.getAllTasks(title, completed, page, size);
 
-			PagedModel<Task> response = new PagedModel<>(tasks);
+		PagedModel<Task> response = new PagedModel<>(tasks);
 
-			return ResponseEntity.ok(response);
-
-		} catch(IllegalArgumentException e){
-
-			return ResponseEntity.badRequest().build();
-
-		}
+		return ResponseEntity.ok(response);
 	}
 
 	@PostMapping // Handles HTTP POST requests
 	// @RequestBody = Converts the HTTP request body into a Java object
-	public ResponseEntity<Task> createTask(@RequestBody CreateTaskRequest request){
-		// Validate the tile
-		// Considering the null condition first because if the value is null and if it
-		// tries to check whether it is blank it will throw null point exception.
-		if(request.title() == null || request.title().isBlank()){
-			return ResponseEntity.badRequest().build();
-		}
+	public ResponseEntity<Task> createTask(
+			@Valid
+			@RequestBody CreateTaskRequest request
+	){
 
 		// Create a task through TaskService
 		Task task = this.service.createTask(request.title(), request.description());
@@ -104,20 +86,19 @@ public class TaskController{
 
 	// Used to partially modify an existing resources
 	@PatchMapping("/{id}/complete")
-	public ResponseEntity<Void> completeTask(@PathVariable("id") int id){
+	public ResponseEntity<Void> completeTask(
+			@PathVariable("id") int id
+	){
 		// If the input id is or or negative number return bad request
 		if(id <= 0){
 			return ResponseEntity.badRequest().build();
 		}
 
-		// Make that task completed
-		if(service.completeTask(id)){
-			return ResponseEntity.noContent().build();
-		}else{
-			return ResponseEntity.notFound().build();
-		}
+		// Make complete true
+		this.service.completeTask(id);
 
-
+		// Return HTTP 204
+		return ResponseEntity.noContent().build();
 	}
 
 	@DeleteMapping("/{id}")
@@ -128,10 +109,8 @@ public class TaskController{
 			return ResponseEntity.badRequest().build();
 		}
 
-		if(service.deleteTask(id)){
-			return ResponseEntity.noContent().build();
-		}else{
-			return ResponseEntity.notFound().build();
-		}
+		this.service.deleteTask(id);
+
+		return ResponseEntity.noContent().build();
 	}
 }

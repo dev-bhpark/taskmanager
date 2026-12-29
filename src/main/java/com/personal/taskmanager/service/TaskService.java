@@ -3,10 +3,11 @@ package com.personal.taskmanager.service;
 // Using SQL repository
 import com.personal.taskmanager.repository.TaskRepository;
 import com.personal.taskmanager.model.Task;
+import com.personal.taskmanager.exception.InvalidPaginationException;
+import com.personal.taskmanager.exception.TaskNotFoundException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.data.domain.Sort;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -46,26 +47,15 @@ public class TaskService{
 	/*
 	 * Retrieve a task using the repository
 	 * */
-	public Optional<Task> getTaskById(int id){
-		return this.repository.findById(id);
+	public Task getTaskById(int id){
+
+		return this.repository.findById(id)
+			.orElseThrow(()-> new TaskNotFoundException(id));
 	}
 
 	/*
 	 * Retrieve all tasks
 	 * */
-// 	public List<Task> getAllTasks(Boolean completed){
-// 
-// 		// If there are no completed in the query it will find all the tasks
-// 		// based on the id
-// 		if(completed == null){
-// 			return this.repository.findAll(Sort.by("id").ascending());
-// 		}
-// 	
-// 		// Else it will find the value with the specific completed value with
-// 		// id being in order of ascending
-// 		return this.repository.findByCompletedOrderByIdAsc(completed);
-// 	}
-
 	public List<Task> getAllTasks(String title, Boolean completed){
 		if(title != null && title.isBlank()){
 			title = null;
@@ -82,13 +72,13 @@ public class TaskService{
 			int size
 	){
 		if(page < 0){
-			throw new IllegalArgumentException(
+			throw new InvalidPaginationException(
 				"Page cannot be negative"
 			);
 		}
 
 		if(size < 1 || size > 100){
-			throw new IllegalArgumentException(
+			throw new InvalidPaginationException(
 				"Page size must be between 1 and 100"
 			);
 		}
@@ -107,19 +97,11 @@ public class TaskService{
 	 * Delete Task
 	 * */
 	@Transactional
-	public boolean deleteTask(int id){
+	public void deleteTask(int id){
 
-		// Retrieve an Optional<Task> 
-		Optional<Task> task = repository.findById(id);
-		
-		if(task.isEmpty()){
-			return false;
-		}
-	
-		// After getting the data, delete from the SQL
-		repository.delete(task.get());
+		Task task = this.getTaskById(id);
 
-		return true;
+		repository.delete(task);
 	}
 
 	/*
@@ -127,17 +109,10 @@ public class TaskService{
 	 * returning false if missing
 	 * */
 	@Transactional
-	public boolean completeTask(int id){
+	public void completeTask(int id){
 
-		// Retrieve an Optional<Task> using findById()
-		Optional<Task> task = repository.findById(id);
+		Task task = this.getTaskById(id);
 
-		if(task.isEmpty()){
-			return false;
-		}
-
-		task.get().setCompleted(true);
-
-		return true;
+		task.setCompleted(true);
 	}
 }

@@ -6,15 +6,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.aop.support.AopUtils;
-import org.springframework.dao.DataAccessException;
 
-import com.personal.taskmanager.service.TaskService;
-import com.personal.taskmanager.repository.JdbcTaskRepository;
 import com.personal.taskmanager.repository.TaskRepository;
-
-
-import java.util.List;
-import java.util.ArrayList;
 
 /*
  * Architecture of the In-Memory CRUD REST API
@@ -80,40 +73,34 @@ public class TaskmanagerApplication {
 		SpringApplication.run(TaskmanagerApplication.class, args);
 	}
 
-	@Bean 
-	public CommandLineRunner testJpaRepository(TaskRepository repository){
-		return args -> { 
+	@Bean
+	public CommandLineRunner testJpaRepository(TaskRepository repository) {
+		return args -> {
 			System.out.println("==== Repository Experiment ====");
 
 			System.out.println(
-				"Declared type: " +
-				TaskRepository.class.getName()
-			);
+					"Declared type: " +
+							TaskRepository.class.getName());
 
 			System.out.println(
-				"Runtime type: " +
-				repository.getClass().getName()
-			);
+					"Runtime type: " +
+							repository.getClass().getName());
 
 			System.out.println(
-				"Is interface: " +
-				TaskRepository.class.isInterface()
-			);
+					"Is interface: " +
+							TaskRepository.class.isInterface());
 
 			System.out.println(
-				"Is AOP proxy: " +
-				AopUtils.isAopProxy(repository)
-			);
+					"Is AOP proxy: " +
+							AopUtils.isAopProxy(repository));
 
 			System.out.println(
-				"Target class: " +
-				AopUtils.getTargetClass(repository).getName()
-			);
+					"Target class: " +
+							AopUtils.getTargetClass(repository).getName());
 
 			System.out.println(
-				"Total tasks: " +
-				repository.count()
-			);
+					"Total tasks: " +
+							repository.count());
 			System.out.println("=============================");
 		};
 	}

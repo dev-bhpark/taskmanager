@@ -12,6 +12,9 @@
 
 package com.personal.taskmanager.dto;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 /*
  * The "record" keyword generates the following automatically:
  * 		- Private final fields
@@ -21,6 +24,13 @@ package com.personal.taskmanager.dto;
  * 		- equals()
  * 		- hashCode()
  * */
-public record CreateTaskRequest(String title, String description){
+public record CreateTaskRequest(
+		
+		@NotNull(message ="Title can not be null")
+		@Size(max=255)
+		String title, 
+
+		@Size(max=1000, message = "Title is too long")
+		String description){
 
 }
