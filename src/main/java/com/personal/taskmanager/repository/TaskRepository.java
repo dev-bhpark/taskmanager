@@ -10,7 +10,9 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+
 import java.util.List;
+import java.util.Optional;
 
 public interface TaskRepository extends JpaRepository<Task, Integer>{
 
@@ -38,6 +40,7 @@ public interface TaskRepository extends JpaRepository<Task, Integer>{
 		value = """ 
 			SELECT t
 			FROM Task t
+			LEFT JOIN FETCH t.user
 			WHERE (
 				CAST(:title AS String) IS NULL
 				OR LOWER(t.title) LIKE LOWER(
@@ -70,4 +73,28 @@ public interface TaskRepository extends JpaRepository<Task, Integer>{
 			@Param("completed") Boolean completed,
 			Pageable pageable
 	);
+	@Query("""
+		SELECT t
+		FROM Task t
+		LEFT JOIN FETCH t.user
+		ORDER BY t.id ASC
+	""")
+	List<Task> findAllWithUser();
+	@Query("""
+		SELECT t
+		FROM Task t
+		LEFT JOIN FETCH t.user
+		WHERE t.id = :id
+	""")
+	Optional<Task> findByIdWithUser(
+		@Param("id") int id
+	);
+
+	@Query("""
+		SELECT t
+		FROM Task t
+		INNER JOIN FETCH t.user
+		ORDER BY t.id ASC
+	""")
+	List<Task> findAllAssignedWithUser();
 }	

@@ -6,6 +6,11 @@ import jakarta.persistence.*;
 @Table(name = "tasks") // explicitly specifies which database table corresponds to our entity
 public class Task{
 
+	// FetchType.Lazy = Requests that hibername defer loading the associated user's data until needed.
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "user_id") // sepcifies the foreign key column that represents this relationship
+	private User user;
+
 	@Id // Identifies the primary key of the entity
 	// @GeneratedValue: Indicates that the identifier should be generated Automatically
 	// GenerationType.IDENTITY: Specifies that the database generates the identifier through an identity column
@@ -45,7 +50,7 @@ public class Task{
 	}
 	
 
-	// Getters for all four attributes.
+	// Getters 
 	public Integer getId(){
 		return this.id;
 	}
@@ -62,7 +67,11 @@ public class Task{
 		return this.completed;
 	}
 
-	// Setters for 'title', 'description, and 'completed'.
+	public User getUser(){
+		return this.user;
+	}
+
+	// Setters 
 	public void setTitle(String title){
 		this.title = title;
 	}
@@ -73,5 +82,9 @@ public class Task{
 
 	public void setCompleted(boolean completed){
 		this.completed = completed;
+	}
+
+	public void setUser(User user){
+		this.user = user;
 	}
 }
