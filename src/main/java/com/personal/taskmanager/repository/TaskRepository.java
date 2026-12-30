@@ -19,6 +19,7 @@ public interface TaskRepository extends JpaRepository<Task, Integer>{
 	@Query("""
 		SELECT t
 		FROM Task t
+		LEFT JOIN FETCH t.user
 		WHERE(
 			CAST(:title AS String)  IS NULL
 			OR LOWER(t.title) LIKE LOWER(

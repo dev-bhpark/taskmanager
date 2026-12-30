@@ -33,8 +33,13 @@ public class TaskService {
 		this.userRepository = userRepository;
 	}
 
-	public Task createTask(String title, String description) {
-		return repository.save(new Task(title, description));
+	public TaskResponse createTask(String title, String description) {
+
+		Task task = new Task(title, description);
+
+		Task savedTask = repository.save(task);
+
+		return TaskResponse.from(savedTask);
 	}
 
 	@Transactional
@@ -94,13 +99,16 @@ public class TaskService {
 	/*
 	 * Retrieve all tasks
 	 */
-	public List<Task> getAllTasks(String title, Boolean completed) {
+	public List<TaskResponse> getAllTasks(String title, Boolean completed) {
+
 		if (title != null && title.isBlank()) {
 			title = null;
 		}
 
-		return this.repository.searchTasks(title, completed);
-
+		return this.repository.searchTasks(title, completed)
+				.stream()
+				.map(TaskResponse::from)
+				.toList();
 	}
 
 	@Transactional(readOnly = true)

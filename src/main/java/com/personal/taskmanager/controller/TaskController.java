@@ -36,20 +36,17 @@ import jakarta.validation.constraints.PositiveOrZero;
 public class TaskController {
 
 	private final UserService userService;
-    private final TaskService service;
+	private final TaskService service;
 
 	public TaskController(TaskService service, UserService userService) {
 		this.service = service;
-        this.userService = userService;
+		this.userService = userService;
 	}
 
 	// Retrive speciic task
 	@GetMapping("/{id}")
 	public ResponseEntity<TaskResponse> getTaskById(
-			@PathVariable("id") 
-			@Positive(message = "Task ID must be positive")
-			int id
-	){
+			@PathVariable("id") @Positive(message = "Task ID must be positive") int id) {
 
 		// Retrieve TaskResposne through TaskService
 		// Rturn HTTP 200 with the response body
@@ -58,7 +55,7 @@ public class TaskController {
 
 	// Retrieve all tasks
 	@GetMapping
-	public ResponseEntity<List<Task>> getAllTasks(
+	public ResponseEntity<List<TaskResponse>> getAllTasks(
 			@RequestParam(name = "title", required = false) String title,
 			@RequestParam(name = "completed", required = false) Boolean completed) {
 
@@ -68,22 +65,15 @@ public class TaskController {
 
 	@GetMapping("/paged")
 	public ResponseEntity<PagedModel<TaskResponse>> getPagedTasks(
-			@RequestParam(name = "title", required = false)
-			String title,
+			@RequestParam(name = "title", required = false) String title,
 
-			@RequestParam(name = "completed", required = false)
-			Boolean completed,
+			@RequestParam(name = "completed", required = false) Boolean completed,
 
-			@RequestParam(name = "page", defaultValue = "0")
-			@PositiveOrZero(message = "Page must be greather than or equal to zero")
-			int page,
+			@RequestParam(name = "page", defaultValue = "0") @PositiveOrZero(message = "Page must be greather than or equal to zero") int page,
 
-			@RequestParam(name = "size", defaultValue = "2")
-			@Min(value = 1, message = "Page size must be at least 1")
-			@Max(value = 100, message = "Page size cannot exceed 100")
-			int size
+			@RequestParam(name = "size", defaultValue = "2") @Min(value = 1, message = "Page size must be at least 1") @Max(value = 100, message = "Page size cannot exceed 100") int size
 
-	){
+	) {
 
 		Page<TaskResponse> tasks = service.getAllTasks(title, completed, page, size);
 
@@ -94,11 +84,11 @@ public class TaskController {
 
 	@PostMapping // Handles HTTP POST requests
 	// @RequestBody = Converts the HTTP request body into a Java object
-	public ResponseEntity<Task> createTask(
+	public ResponseEntity<TaskResponse> createTask(
 			@Valid @RequestBody CreateTaskRequest request) {
 
 		// Create a task through TaskService
-		Task task = this.service.createTask(request.title(), request.description());
+		TaskResponse task = this.service.createTask(request.title(), request.description());
 
 		// Return the created task with HTTP 201
 		return ResponseEntity.status(HttpStatus.CREATED).body(task);
@@ -107,10 +97,7 @@ public class TaskController {
 	// Used to partially modify an existing resources
 	@PatchMapping("/{id}/complete")
 	public ResponseEntity<Void> completeTask(
-			@PathVariable("id") 
-			@Positive(message = "Task ID must be positive")
-			int id
-	){
+			@PathVariable("id") @Positive(message = "Task ID must be positive") int id) {
 		// Make complete true
 		this.service.completeTask(id);
 
@@ -120,10 +107,7 @@ public class TaskController {
 
 	@PatchMapping("/{taskId}/unassign")
 	public ResponseEntity<Void> unassignTask(
-		@PathVariable("taskId")
-		@Positive(message = "Task ID must be positive")
-		int taskId
-	){
+			@PathVariable("taskId") @Positive(message = "Task ID must be positive") int taskId) {
 		this.service.unassignTask(taskId);
 
 		return ResponseEntity.noContent().build();
@@ -131,27 +115,18 @@ public class TaskController {
 
 	@PatchMapping("/{taskId}/assign/{userId}")
 	public ResponseEntity<Void> assignTask(
-		@PathVariable("taskId")
-		@Positive(message = "Task ID must be positive")
-		int taskId,
-		@PathVariable("userId")
-		@Positive(message = "User ID must be positive")
-		int userId
-	){
+			@PathVariable("taskId") @Positive(message = "Task ID must be positive") int taskId,
+			@PathVariable("userId") @Positive(message = "User ID must be positive") int userId) {
 		this.service.assignTask(taskId, userId);
 
 		return ResponseEntity.noContent().build();
 
 	}
 
-
 	@DeleteMapping("/{id}")
 	// Void -> reference type representing the absence of a response body.
 	public ResponseEntity<Void> deleteTask(
-			@PathVariable("id") 
-			@Positive(message = "Task ID must be positive")
-			int id
-	){
+			@PathVariable("id") @Positive(message = "Task ID must be positive") int id) {
 		this.service.deleteTask(id);
 
 		return ResponseEntity.noContent().build();
