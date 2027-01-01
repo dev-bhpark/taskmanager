@@ -1,13 +1,11 @@
 package com.personal.taskmanager;
 
+import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-
-import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
-import org.springframework.aop.support.AopUtils;
-
-import com.personal.taskmanager.repository.TaskRepository;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 /*
  * Architecture of the In-Memory CRUD REST API
@@ -74,34 +72,30 @@ public class TaskmanagerApplication {
 	}
 
 	@Bean
-	public CommandLineRunner testJpaRepository(TaskRepository repository) {
+	public CommandLineRunner testPasswordEncoder() {
 		return args -> {
-			System.out.println("==== Repository Experiment ====");
+			PasswordEncoder encoder = new BCryptPasswordEncoder();
+			String password = "Hello123!";
 
-			System.out.println(
-					"Declared type: " +
-							TaskRepository.class.getName());
+			// Encode the password
+			String firstEncryption = encoder.encode(password);
 
-			System.out.println(
-					"Runtime type: " +
-							repository.getClass().getName());
+			// Encode the SAME password again
+			String secondEncryption = encoder.encode(firstEncryption);
 
-			System.out.println(
-					"Is interface: " +
-							TaskRepository.class.isInterface());
+			System.out.println("First Hash: " + firstEncryption);
+			System.out.println("Second Hasn: " + secondEncryption);
 
-			System.out.println(
-					"Is AOP proxy: " +
-							AopUtils.isAopProxy(repository));
+			// Compare the two hashes
+			System.out.println("Comparing two encriptions: " + firstEncryption.equals(secondEncryption));
 
-			System.out.println(
-					"Target class: " +
-							AopUtils.getTargetClass(repository).getName());
+			// Verify original password agains the first hash
+			System.out.println("Verifying password using fisrt hash: " + encoder.matches(password, firstEncryption));
 
-			System.out.println(
-					"Total tasks: " +
-							repository.count());
-			System.out.println("=============================");
+			// Verify "WrongPassword" against the first has
+			System.out.println("Verifying passowrd called \"WrongPassword\" to first hash: " +  encoder.matches("WrongPassword", firstEncryption));
+
 		};
 	}
+
 }

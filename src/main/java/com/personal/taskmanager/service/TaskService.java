@@ -1,25 +1,26 @@
 package com.personal.taskmanager.service;
 
 // Using SQL repository
-import com.personal.taskmanager.repository.TaskRepository;
-import com.personal.taskmanager.repository.UserRepository;
-import com.personal.taskmanager.model.Task;
-import com.personal.taskmanager.model.User;
-import com.personal.taskmanager.dto.TaskResponse;
-import com.personal.taskmanager.exception.InvalidPaginationException;
-import com.personal.taskmanager.exception.TaskNotFoundException;
-import com.personal.taskmanager.exception.UserNotFoundException;
+import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.PageRequest;
-
-import java.util.List;
-
-import java.util.Optional;
+import com.personal.taskmanager.dto.TaskResponse;
+import com.personal.taskmanager.exception.InvalidPaginationException;
+import com.personal.taskmanager.exception.TaskAccessDeniedException;
+import com.personal.taskmanager.exception.TaskNotFoundException;
+import com.personal.taskmanager.exception.UserNotFoundException;
+import com.personal.taskmanager.model.Task;
+import com.personal.taskmanager.model.User;
+import com.personal.taskmanager.repository.TaskRepository;
+import com.personal.taskmanager.repository.UserRepository;
 
 @Service // identifies a service component
 public class TaskService {
@@ -33,27 +34,47 @@ public class TaskService {
 		this.userRepository = userRepository;
 	}
 
-	public TaskResponse createTask(String title, String description) {
+	@PreAuthorize("hasRole('ADMIN')")
+	@Transactional(readOnly = true)
+	public List<TaskResponse> getUnassignedTasks() {
 
+		return this.repository.findByUserIsNullOrderByIdAsc()
+				.stream()
+				.map(TaskResponse::from)
+				.toList();
+	}
+
+	@Transactional
+	public TaskResponse createTask(
+			String title,
+			String description,
+			String username) {
+
+		// Retrieve the user
+		User user = userRepository.findByUsername(username)
+				.orElseThrow(() -> new UsernameNotFoundException("Bad credential"));
+
+		// Constructor a new task
 		Task task = new Task(title, description);
 
+		// Assign the user to the task
+		task.setUser(user);
+
+		// Save the task
 		Task savedTask = repository.save(task);
 
 		return TaskResponse.from(savedTask);
 	}
 
 	@Transactional
-	public void unassignTask(int taskId) {
+	public void unassignTask(
+			int taskId,
+			String username) {
 
-		Task task = findTaskOrThrow(taskId);
+		// Retrieve the task
+		Task task = findOwnedTaskOrThrow(taskId, username);
 
-		User user = task.getUser();
-
-		if (user == null){
-			return;
-		}
-
-		user.removeTask(task);
+		task.setUser(null);
 	}
 
 	@Transactional
@@ -70,28 +91,53 @@ public class TaskService {
 	}
 
 	@Transactional
-	public TaskResponse assignTask(int taskId, int userId) {
+	public void assignTask(
+			int taskId,
+			int userId,
+			Authentication authentication) {
 
 		// Retrieve task
 		Task task = findTaskOrThrow(taskId);
 
-		// Retrieve user
-		User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
+		// Retrieve task's current owner
+		User currentOwner = task.getUser();
 
-		// Assign the user to task
-		task.setUser(user);
+		// get authenticated username;
+		String username = authentication.getName();
 
-		return TaskResponse.from(task);
+		// Determine whether the requester is an administrator
+		boolean isAdmin = authentication.getAuthorities()
+				.stream()
+				.anyMatch(authority -> 
+					authority.getAuthority().equals(("ROLE_ADMIN"))
+				);
 
+		// Unassigned tasks require administrator privileges
+		if(currentOwner == null){
+			if(!isAdmin){
+				throw new TaskAccessDeniedException();
+			}
+		}else if (!currentOwner.getUsername().equals(username)){
+
+			// Only the current owner can transfer an assigned task
+			throw new TaskAccessDeniedException();
+		}
+
+		// Retrieve the destination user
+		User destinationUser = userRepository.findById(userId)
+				.orElseThrow(() -> new UserNotFoundException(userId));
+
+		// Transfer ownership
+		task.setUser(destinationUser);
 	}
 
 	/*
 	 * Retrieve a task using the repository
 	 */
 	@Transactional(readOnly = true)
-	public TaskResponse getTaskById(int id) {
+	public TaskResponse getTaskById(int id, String username) {
 
-		Task task = repository.findByIdWithUser(id).orElseThrow(() -> new TaskNotFoundException(id));
+		Task task = findOwnedTaskOrThrow(id, username);
 
 		return TaskResponse.from(task);
 	}
@@ -99,13 +145,18 @@ public class TaskService {
 	/*
 	 * Retrieve all tasks
 	 */
-	public List<TaskResponse> getAllTasks(String title, Boolean completed) {
+	@Transactional(readOnly = true)
+	public List<TaskResponse> getAllTasks(
+			String title,
+			Boolean completed,
+			String username) {
 
+		// Handle blank titles
 		if (title != null && title.isBlank()) {
 			title = null;
 		}
 
-		return this.repository.searchTasks(title, completed)
+		return this.repository.searchTasks(title, completed, username)
 				.stream()
 				.map(TaskResponse::from)
 				.toList();
@@ -115,6 +166,7 @@ public class TaskService {
 	public Page<TaskResponse> getAllTasks(
 			String title,
 			Boolean completed,
+			String userName,
 			int page,
 			int size) {
 
@@ -135,22 +187,18 @@ public class TaskService {
 
 		Pageable pageable = PageRequest.of(page, size);
 
-		return this.repository.searchTasks(title, completed, pageable).map(TaskResponse::from);
+		return this.repository.searchTasks(title, completed, userName, pageable).map(TaskResponse::from);
 	}
 
 	/*
 	 * Delete Task
 	 */
 	@Transactional
-	public TaskResponse deleteTask(int id) {
+	public void deleteTask(int id, String username) {
 
-		Task task = findTaskOrThrow(id);
-
-		TaskResponse response = TaskResponse.from(task);
+		Task task = findOwnedTaskOrThrow(id, username);
 
 		repository.delete(task);
-
-		return response;
 	}
 
 	/*
@@ -158,11 +206,25 @@ public class TaskService {
 	 * returning false if missing
 	 */
 	@Transactional
-	public TaskResponse completeTask(int id) {
+	public void completeTask(int id, String username) {
 
+		Task task = findOwnedTaskOrThrow(id, username);
+
+		task.setCompleted(true);
+
+	}
+
+	private Task findOwnedTaskOrThrow(int id, String username) {
+		// Retrieve task
 		Task task = findTaskOrThrow(id);
 
-		return TaskResponse.from(task);
+		// Retrieve user
+		User user = task.getUser();
+
+		if (user == null || !user.getUsername().equals(username)) {
+			throw new TaskAccessDeniedException();
+		}
+		return task;
 	}
 
 	@Transactional(readOnly = true)

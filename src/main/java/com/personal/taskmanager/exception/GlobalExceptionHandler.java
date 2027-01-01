@@ -45,6 +45,16 @@ public class GlobalExceptionHandler {
 				request);
 	}
 
+	@ExceptionHandler(TaskAccessDeniedException.class)
+	public ResponseEntity<ErrorResponse> handleTaskAccessDenied(
+			TaskAccessDeniedException e,
+			HttpServletRequest request) {
+		return buildErrorResponse(
+				HttpStatus.FORBIDDEN,
+				e.getMessage(),
+				request);
+	}
+
 	@ExceptionHandler({
 			DuplicateUsernameException.class,
 			DuplicateEmailException.class
@@ -91,18 +101,6 @@ public class GlobalExceptionHandler {
 		// Return HTTP 400 with the response body
 		return buildValidationErrorResponse(errors, request);
 	}
-
-	// @ExceptionHandler(TaskNotFoundException.class)
-	// public ResponseEntity<ErrorResponse> handleTaskNotFound(
-	// 		TaskNotFoundException e,
-	// 		HttpServletRequest request) {
-
-	// 	return buildErrorResponse(
-	// 			HttpStatus.NOT_FOUND,
-	// 			e.getMessage(),
-	// 			request);
-
-	// }
 
 	@ExceptionHandler(MethodArgumentNotValidException.class)
 	public ResponseEntity<ValidationErrorResponse> handleValidation(

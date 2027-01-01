@@ -2,22 +2,22 @@ package com.personal.taskmanager.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.personal.taskmanager.dto.CreateUserRequest;
 import com.personal.taskmanager.dto.UserResponse;
+import com.personal.taskmanager.model.User;
 import com.personal.taskmanager.service.UserService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
-
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-
-import com.personal.taskmanager.dto.CreateUserRequest;
-import com.personal.taskmanager.model.User;
 
 
 @RestController
@@ -30,12 +30,25 @@ public class UserController{
         this.service = service;
     }
 
+    @GetMapping("/me")
+    public ResponseEntity<String> getCurrentUser(
+        Authentication authentication
+    ){
+
+        String username = authentication.getName();
+
+        String authorities = authentication.getAuthorities().toString();
+
+        return ResponseEntity.ok(username + " " + authorities);
+    }
+
+
     @PostMapping    
     public ResponseEntity<UserResponse> createUser(
         @Valid 
         @RequestBody CreateUserRequest request
     ){
-        User user = this.service.createUser(request.username(), request.email());
+        User user = this.service.createUser(request.username(), request.email(), request.password());
 
         UserResponse response = UserResponse.from(user);
 
@@ -47,10 +60,13 @@ public class UserController{
 	public ResponseEntity<Void> deleteUser(
 		@PathVariable("userId")
 		@Positive(message = "User ID must be positive")
-		int userId
+		int userId,
+
+        Authentication authentication
 	){
-		this.service.deleteUser(userId);
+		this.service.deleteUser(userId, authentication.getName());
 
 		return ResponseEntity.noContent().build();
 	}
+
 }

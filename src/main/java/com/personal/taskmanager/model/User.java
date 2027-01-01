@@ -3,7 +3,16 @@ package com.personal.taskmanager.model;
 import java.util.ArrayList;
 import java.util.List;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "users")
@@ -22,16 +31,36 @@ public class User {
 	@OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
 	private List<Task> tasks = new ArrayList<>();
 
+	@Column(name = "password_hash", length = 255)
+	private String passwordHash;
+
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 20)
+	private Role role = Role.USER;
+
 	protected User() {
 
 	}
 
 	public User(String username, String email) {
+		this(username, email, null);
+	}
+
+	public User(String username, String email, String passwordHash){
 		this.username = username;
 		this.email = email;
+		this.passwordHash = passwordHash;
 	}
 
 	// Getters
+	public Role getRole(){
+		return this.role;
+	}
+
+	public String getPasswordHash(){
+		return this.passwordHash;
+	}
+
 	public Integer getId() {
 		return this.id;
 	}
